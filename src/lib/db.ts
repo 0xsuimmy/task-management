@@ -210,6 +210,21 @@ export async function updateColumn(id: string, changes: Partial<Column>) {
   await db.columns.update(id, changes)
 }
 
+/** 列を1つ左（-1）か右（1）へ動かす。端にあるときは何もしない */
+export async function moveColumn(id: string, dir: 1 | -1) {
+  await db.transaction("rw", db.columns, async () => {
+    const columns = await db.columns.orderBy("order").toArray()
+    const from = columns.findIndex((c) => c.id === id)
+    const to = from + dir
+    if (from < 0 || to < 0 || to >= columns.length) return
+    columns.splice(to, 0, ...columns.splice(from, 1))
+    // order が重複していても確実に入れ替わるよう、並び全体を振り直す
+    await Promise.all(
+      columns.map((c, i) => (c.order === i ? undefined : db.columns.update(c.id, { order: i }))),
+    )
+  })
+}
+
 export async function deleteColumn(id: string) {
   await db.transaction("rw", db.columns, db.tasks, async () => {
     await db.columns.delete(id)

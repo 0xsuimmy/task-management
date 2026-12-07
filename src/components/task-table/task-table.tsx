@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
 import {
   ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
   ArrowUpIcon,
   EllipsisIcon,
   ListIcon,
@@ -28,6 +30,7 @@ import {
   deleteTask,
   defaultColumnWidth,
   ensureOption,
+  moveColumn,
   newId,
   updateColumn,
   updateTaskTitle,
@@ -279,7 +282,7 @@ export function TaskTable() {
                 onResizeEnd={(width) => saveWidth(TITLE, width)}
                 onResetWidth={() => saveWidth(TITLE, DEFAULT_TITLE_WIDTH)}
               />
-              {columns.map((c) => (
+              {columns.map((c, i) => (
                 <HeaderCell
                   key={c.id}
                   label={c.name}
@@ -291,6 +294,9 @@ export function TaskTable() {
                   onResetWidth={() => saveWidth(c.id, defaultColumnWidth(c.type))}
                   onRename={() => setColumnDialog({ column: c })}
                   onEditOptions={c.type === "select" ? () => setOptionsColumn(c) : undefined}
+                  onMove={(dir) => void moveColumn(c.id, dir)}
+                  canMoveLeft={i > 0}
+                  canMoveRight={i < columns.length - 1}
                   onDelete={c.system ? undefined : () => void deleteColumn(c.id)}
                 />
               ))}
@@ -443,6 +449,9 @@ function HeaderCell({
   onResetWidth,
   onRename,
   onEditOptions,
+  onMove,
+  canMoveLeft,
+  canMoveRight,
   onDelete,
 }: {
   label: string
@@ -455,6 +464,10 @@ function HeaderCell({
   onResetWidth: () => void
   onRename?: () => void
   onEditOptions?: () => void
+  /** 列を左（-1）か右（1）へ動かす。渡さない列は動かせない */
+  onMove?: (dir: 1 | -1) => void
+  canMoveLeft?: boolean
+  canMoveRight?: boolean
   onDelete?: () => void
 }) {
   const onResizeStart = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -512,6 +525,19 @@ function HeaderCell({
               <ListIcon />
               選択肢を編集
             </DropdownMenuItem>
+          )}
+          {onMove && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={!canMoveLeft} onSelect={() => onMove(-1)}>
+                <ArrowLeftIcon />
+                左へ移動
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={!canMoveRight} onSelect={() => onMove(1)}>
+                <ArrowRightIcon />
+                右へ移動
+              </DropdownMenuItem>
+            </>
           )}
           {onDelete && (
             <>
